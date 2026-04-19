@@ -2,121 +2,105 @@
 
 @section('content')
 
-<h2 style="margin-bottom:20px;">📚 Detail Buku</h2>
+<div style="max-width:900px; margin:20px auto; font-family:Arial, sans-serif;">
 
-{{-- NOTIF --}}
-@if(session('success'))
-    <div style="background:#d4edda; color:#155724; padding:10px; border-radius:8px; margin-bottom:10px;">
-        {{ session('success') }}
-    </div>
-@endif
+    <h2 style="margin-bottom:20px;">Detail Buku</h2>
 
-@if(session('error'))
-    <div style="background:#f8d7da; color:#721c24; padding:10px; border-radius:8px; margin-bottom:10px;">
-        {{ session('error') }}
-    </div>
-@endif
+    {{-- CARD --}}
+    <div style="background:white; border-radius:15px; box-shadow:0 8px 20px rgba(0,0,0,0.08); overflow:hidden;">
 
-<div style="
-    background:white;
-    padding:25px;
-    width:600px;
-    border-radius:12px;
-    box-shadow:0 4px 15px rgba(0,0,0,0.1);
-">
-
-    {{-- COVER --}}
-    <div style="text-align:center; margin-bottom:15px;">
-        <img src="{{ asset('storage/' . $buku->cover) }}" 
-             style="width:150px; border-radius:8px;">
-    </div>
-
-    <hr>
-
-    {{-- DATA --}}
-    <p><b>Judul:</b> {{ $buku->judul }}</p>
-    <p><b>Penulis:</b> {{ $buku->penulis }}</p>
-    <p><b>Penerbit:</b> {{ $buku->penerbit ?? '-' }}</p>
-    <p><b>Tahun Terbit:</b> {{ $buku->tahun_terbit ?? '-' }}</p>
-    <p><b>Jumlah Halaman:</b> {{ $buku->jumlah_halaman ?? '-' }}</p>
-
-    {{-- STOK --}}
-    <p>
-        <b>Stok:</b> 
-        @if($buku->stok > 0)
-            <span style="color:green;">{{ $buku->stok }}</span>
-        @else
-            <span style="color:red;">Habis</span>
-        @endif
-    </p>
-
-    <hr>
-
-    {{-- DESKRIPSI --}}
-    <p><b>Deskripsi:</b></p>
-    <p style="text-align:justify; color:#555;">
-        {{ $buku->deskripsi ?? 'Tidak ada deskripsi' }}
-    </p>
-
-    <hr>
-
-    {{-- INFO PINJAM --}}
-    <div style="background:#eef5ff; padding:12px; border-radius:8px; margin-bottom:15px;">
-        📅 <b>Tanggal Pinjam:</b> {{ now()->format('d M Y') }} <br>
-        ⏳ <b>Batas Kembali:</b> {{ now()->addDays(7)->format('d M Y') }} <br>
-        📌 <b>Durasi:</b> 7 hari
-    </div>
-
-    {{-- 🔥 CEK SUDAH PINJAM --}}
-    @php
-        $sudahPinjam = \App\Models\Peminjaman::where('user_id', auth()->id())
-            ->where('buku_id', $buku->id)
-            ->where('status', 'dipinjam')
-            ->exists();
-    @endphp
-
-    {{-- BUTTON --}}
-    @if($buku->stok > 0 && !$sudahPinjam)
-
-        <form action="{{ route('peminjaman.store') }}" method="POST">
-            @csrf
-            <input type="hidden" name="buku_id" value="{{ $buku->id }}">
-            <button type="submit" style="
-                background:#007bff;
-                color:white;
-                padding:10px 15px;
-                border:none;
-                border-radius:6px;
-                cursor:pointer;
-            ">
-                📚 Pinjam Buku
-            </button>
-        </form>
-
-    @elseif($sudahPinjam)
-
-        <button disabled style="
-            background:gray;
-            color:white;
-            padding:10px;
-            border:none;
-            border-radius:6px;
-        ">
-            ✔ Sudah Dipinjam
-        </button>
-
-    @else
-
-        <div style="color:red; font-weight:bold;">
-            ❌ Buku tidak tersedia
+        {{-- COVER --}}
+        <div style="padding:25px; text-align:center; background:#f9f9f9;">
+            <img src="{{ asset('storage/' . $buku->cover) }}"
+                 style="width:160px; height:220px; object-fit:cover; border-radius:12px;">
         </div>
 
-    @endif
+        {{-- CONTENT --}}
+        <div style="padding:25px;">
 
-    <br>
+            <h3>{{ $buku->judul }}</h3>
+            <p style="color:#777;">{{ $buku->penulis }}</p>
 
-    {{-- BACK --}}
-    <a href="{{ route('buku.user') }}">← Kembali</a>
+            <hr>
+
+            <p><b>Penerbit:</b> {{ $buku->penerbit ?? '-' }}</p>
+            <p><b>Tahun:</b> {{ $buku->tahun_terbit ?? '-' }}</p>
+            <p><b>Halaman:</b> {{ $buku->jumlah_halaman ?? '-' }}</p>
+
+            <p><b>Stok:</b>
+                @if($buku->stok > 0)
+                    <span style="color:green;">{{ $buku->stok }}</span>
+                @else
+                    <span style="color:red;">Habis</span>
+                @endif
+            </p>
+
+            <hr>
+
+            <p><b>Deskripsi:</b></p>
+            <p style="color:#555;">{{ $buku->deskripsi ?? 'Tidak ada deskripsi' }}</p>
+
+            <hr>
+
+            {{-- FIX PINJAM INFO (NO NOW()) --}}
+            @php
+                $peminjamanAktif = \App\Models\Peminjaman::where('user_id', auth()->id())
+                    ->where('buku_id', $buku->id)
+                    ->where('status', 'dipinjam')
+                    ->first();
+            @endphp
+
+            <div style="background:#eef5ff; padding:15px; border-radius:12px; margin-bottom:20px;">
+
+                @if($peminjamanAktif)
+
+                    <b>Tanggal Pinjam:</b> {{ $peminjamanAktif->tanggal_pinjam }} <br>
+                    <b>Batas Kembali:</b> {{ $peminjamanAktif->tanggal_kembali }} <br>
+                    <b>Durasi:</b> 7 hari
+
+                @else
+
+                    <b>Tanggal Pinjam:</b> akan otomatis saat dipinjam <br>
+                    <b>Batas Kembali:</b> +7 hari dari tanggal pinjam <br>
+                    <b>Durasi:</b> 7 hari
+
+                @endif
+
+            </div>
+
+            {{-- BUTTON --}}
+            @php
+                $sudahPinjam = \App\Models\Peminjaman::where('user_id', auth()->id())
+                    ->where('buku_id', $buku->id)
+                    ->where('status', 'dipinjam')
+                    ->exists();
+            @endphp
+
+            @if($buku->stok > 0 && !$sudahPinjam)
+
+                <form action="{{ route('peminjaman.store') }}" method="POST">
+                    @csrf
+                    <input type="hidden" name="buku_id" value="{{ $buku->id }}">
+
+                    <button style="width:100%; background:#4CAF50; color:white; padding:12px; border:none; border-radius:10px;">
+                        Pinjam Buku
+                    </button>
+                </form>
+
+            @elseif($sudahPinjam)
+
+                <button disabled style="width:100%; background:gray; color:white; padding:12px; border:none; border-radius:10px;">
+                    Sudah Dipinjam
+                </button>
+
+            @else
+
+                <div style="color:red; text-align:center;">Buku tidak tersedia</div>
+
+            @endif
+
+        </div>
+    </div>
 
 </div>
 

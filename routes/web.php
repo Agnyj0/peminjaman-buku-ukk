@@ -52,8 +52,8 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/buku-user', function () {
 
         $buku = Buku::when(request('search'), function ($q) {
-            $q->where('judul','like','%'.request('search').'%')
-              ->orWhere('penulis','like','%'.request('search').'%');
+            $q->where('judul', 'like', '%'.request('search').'%')
+              ->orWhere('penulis', 'like', '%'.request('search').'%');
         })->get();
 
         return view('user.buku', compact('buku'));
@@ -64,30 +64,30 @@ Route::middleware(['auth', 'role:user'])->group(function () {
     Route::get('/detail-buku/{id}', [BukuController::class, 'showUser'])
         ->name('buku.show.user');
 
-    // PINJAM
+    // PINJAM BUKU
     Route::post('/peminjaman', [PeminjamanController::class, 'store'])
         ->name('peminjaman.store');
+
+    // RIWAYAT
+    Route::get('/riwayat', [PeminjamanController::class, 'riwayat'])
+        ->name('riwayat');
+
+    // KEMBALIKAN (FIXED - MODEL BINDING)
+    Route::put('/peminjaman/kembalikan/{peminjaman}', [PeminjamanController::class, 'kembalikan'])
+        ->name('peminjaman.kembalikan');
 
     // NOTIFIKASI
     Route::get('/notifikasi', function () {
 
         $notif = Peminjaman::with('buku')
             ->where('user_id', auth()->id())
-            ->where('status','dipinjam')
-            ->whereDate('tanggal_kembali','<=', now()->addDays(2))
+            ->where('status', 'dipinjam')
+            ->whereDate('tanggal_kembali', '<=', now()->addDays(2))
             ->get();
 
         return view('user.notif', compact('notif'));
 
     })->name('notifikasi');
-
-    // RIWAYAT
-    Route::get('/riwayat', [PeminjamanController::class, 'riwayat'])
-        ->name('riwayat');
-
-    // KEMBALIKAN
-    Route::put('/kembalikan/{id}', [PeminjamanController::class, 'kembalikan'])
-        ->name('kembalikan');
 
 });
 
@@ -101,7 +101,7 @@ Route::middleware(['auth', 'role:admin'])
     ->name('admin.')
     ->group(function () {
 
-    // DASHBOARD
+    // DASHBOARD ADMIN
     Route::get('/dashboard', function () {
 
         $search = request('search');
@@ -122,11 +122,11 @@ Route::middleware(['auth', 'role:admin'])
         $totalLunas = 0;
 
         foreach ($peminjaman as $p) {
-            $denda = $p->denda_realtime;
+            $denda = $p->denda_realtime ?? 0;
 
             $totalDenda += $denda;
 
-            if ($p->status_bayar_fix == 'lunas') {
+            if (($p->status_bayar_fix ?? null) == 'lunas') {
                 $totalLunas += $denda;
             } else {
                 $totalBelumBayar += $denda;
@@ -134,8 +134,8 @@ Route::middleware(['auth', 'role:admin'])
         }
 
         $listTerlambat = Peminjaman::with(['user','buku'])
-            ->where('status','dipinjam')
-            ->whereDate('tanggal_kembali','<', now())
+            ->where('status', 'dipinjam')
+            ->whereDate('tanggal_kembali', '<', now())
             ->get();
 
         return view('admin.dashboard', [
@@ -145,7 +145,7 @@ Route::middleware(['auth', 'role:admin'])
             'totalBuku' => Buku::count(),
             'totalUser' => User::count(),
             'totalPeminjaman' => Peminjaman::count(),
-            'peminjamanAktif' => Peminjaman::where('status','dipinjam')->count(),
+            'peminjamanAktif' => Peminjaman::where('status', 'dipinjam')->count(),
 
             'totalDenda' => $totalDenda,
             'totalBelumBayar' => $totalBelumBayar,
@@ -165,8 +165,8 @@ Route::middleware(['auth', 'role:admin'])
 
         $users = User::latest()
             ->when(request('search'), function ($q) {
-                $q->where('name','like','%'.request('search').'%')
-                  ->orWhere('email','like','%'.request('search').'%');
+                $q->where('name', 'like', '%'.request('search').'%')
+                  ->orWhere('email', 'like', '%'.request('search').'%');
             })
             ->get();
 
@@ -174,10 +174,10 @@ Route::middleware(['auth', 'role:admin'])
 
     })->name('users');
 
-    // BUKU
+    // BUKU CRUD
     Route::resource('buku', BukuController::class);
 
-    // PEMINJAMAN
+    // PEMINJAMAN ADMIN
     Route::get('/peminjaman', [PeminjamanController::class, 'indexAdmin'])
         ->name('peminjaman');
 

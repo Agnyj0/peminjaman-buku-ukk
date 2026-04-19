@@ -139,7 +139,7 @@
 
 <!-- NAVBAR -->
 <div class="navbar">
-    <div class="nav-left">📚 PEMINJAMAN BUKU</div>
+    <div class="nav-left">PEMINJAMAN BUKU</div>
 
     <div class="nav-right">
         <a href="/dashboard" class="{{ request()->is('dashboard') ? 'active' : '' }}">Dashboard</a>

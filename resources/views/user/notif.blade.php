@@ -2,7 +2,7 @@
 
 @section('content')
 
-<h2>🔔 Notifikasi</h2>
+<h2> Notifikasi</h2>
 
 @if($notif->count() == 0)
     <p>Tidak ada notifikasi</p>

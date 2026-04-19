@@ -14,6 +14,7 @@ class Peminjaman extends Model
         'buku_id',
         'tanggal_pinjam',
         'tanggal_kembali',
+        'tanggal_dikembalikan',
         'status',
         'denda',
         'status_pembayaran'
@@ -34,40 +35,39 @@ class Peminjaman extends Model
 
     public function getStatusDisplayAttribute()
     {
-        switch ($this->status) {
-            case 'dipinjam':
-                return 'Sedang Dipinjam';
-            case 'dikembalikan':
-                return 'Sudah Dikembalikan';
-            case 'terlambat':
-                return 'Terlambat';
-            default:
-                return 'Status Tidak Diketahui';
+        return match ($this->status) {
+            'dipinjam' => 'Sedang Dipinjam',
+            'dikembalikan' => 'Sudah Dikembalikan',
+            'terlambat' => 'Terlambat',
+            default => 'Status Tidak Diketahui',
+        };
+    }
+
+    // ================= Denda REAL-TIME (AMAN) =================
+    public function getDendaRealtimeAttribute()
+    {
+        if ($this->status === 'dikembalikan') {
+            return $this->denda; // pakai data asli DB
         }
+
+        $now = Carbon::now();
+        $deadline = Carbon::parse($this->tanggal_kembali);
+
+        if ($now->gt($deadline)) {
+            return $deadline->diffInDays($now) * 1000;
+        }
+
+        return 0;
     }
 
-    public function getDendaAttribute()
-    {
-    if ($this->status == 'dikembalikan') return 0;
-
-    $telat = now()->diffInDays($this->tanggal_kembali, false);
-
-    if ($telat < 0) {
-        return abs($telat) * 1000;
-    }
-
-    return 0;
-    }
-
-    public function getStatusBayarFixAttribute()
-    {
-        return $this->status_pembayaran;
-    }
-
-    // FUNCTION HITUNG DENDA
+    // ================= FUNCTION =================
     public function hitungDenda()
     {
-        $telat = Carbon::parse($this->tanggal_kembali)->diffInDays(now(), false);
-        return $telat > 0 ? $telat * 1000 : 0;
+        $now = Carbon::now();
+        $deadline = Carbon::parse($this->tanggal_kembali);
+
+        return $now->gt($deadline)
+            ? $deadline->diffInDays($now) * 1000
+            : 0;
     }
 }
